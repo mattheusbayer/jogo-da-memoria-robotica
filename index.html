@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jogo da Memória Robótica — Matheus Bayer</title>
+<meta name="description" content="Jogo da memória original com tema de robótica e tecnologia. Encontre todos os pares no menor tempo!">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A4%96%3C/text%3E%3C/svg%3E">
+<style>
+  /* ===== Estilo geral da página ===== */
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0f0c29 0%, #302b63 45%, #24243e 100%);
+    color: #f4f6ff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 14px 36px;
+  }
+
+  header { text-align: center; margin-bottom: 16px; }
+  h1 {
+    font-size: clamp(1.7rem, 6vw, 2.8rem);
+    background: linear-gradient(90deg, #00e5ff, #7c4dff, #ff40a0);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    letter-spacing: .5px;
+  }
+  .subtitulo { color: #b9c2e8; margin-top: 6px; font-size: clamp(.9rem, 3.5vw, 1.05rem); }
+
+  /* ===== Controles: nível, som e reiniciar ===== */
+  .controles {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    justify-content: center; align-items: center;
+    margin-bottom: 14px; width: 100%; max-width: 720px;
+  }
+  .niveis { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  button {
+    font: inherit; cursor: pointer; border: none; border-radius: 999px;
+    padding: 10px 18px; font-weight: 700; font-size: .95rem;
+    color: #eef1ff; background: rgba(255,255,255,.10);
+    border: 2px solid rgba(255,255,255,.22);
+    transition: transform .15s, background .15s, border-color .15s;
+    min-height: 44px; /* alvo de toque confortável no celular */
+  }
+  button:hover { transform: translateY(-2px); background: rgba(255,255,255,.18); }
+  button.ativo {
+    background: linear-gradient(90deg, #00b8d9, #7c4dff);
+    border-color: transparent; color: #fff;
+    box-shadow: 0 6px 18px rgba(124,77,255,.45);
+  }
+  #btnReiniciar { background: linear-gradient(90deg, #ff40a0, #ff7a18); border-color: transparent; color: #fff; }
+
+  /* ===== Placar ===== */
+  .placar {
+    display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+    margin-bottom: 18px; width: 100%; max-width: 720px;
+  }
+  .item-placar {
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 14px; padding: 8px 16px; text-align: center; min-width: 104px;
+  }
+  .item-placar .rotulo { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: 1px; color: #9fb0e8; }
+  .item-placar .valor { font-size: 1.3rem; font-weight: 800; }
+
+  /* ===== Tabuleiro ===== */
+  #tabuleiro {
+    display: grid;
+    grid-template-columns: repeat(var(--colunas, 4), 1fr);
+    gap: clamp(8px, 2vw, 14px);
+    width: min(94vw, 640px);
+  }
+  /* No celular, o nível difícil usa 4 colunas para as cartas ficarem grandes */
+  @media (max-width: 560px) {
+    #tabuleiro.dificil { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  /* ===== Carta com virada 3D ===== */
+  .carta {
+    aspect-ratio: 3 / 4;
+    perspective: 700px;
+    cursor: pointer; background: none; border: none; padding: 0; min-height: 0;
+  }
+  .carta:hover { transform: none; background: none; }
+  .carta-inner {
+    position: relative; width: 100%; height: 100%;
+    transform-style: preserve-3d;
+    transition: transform .5s cubic-bezier(.4, .1, .2, 1);
+  }
+  .carta.virada .carta-inner, .carta.encontrada .carta-inner { transform: rotateY(180deg); }
+  .face {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 16px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    font-size: clamp(2rem, 9vw, 3.4rem);
+    user-select: none;
+  }
+  .face.verso {
+    background: linear-gradient(145deg, #00b8d9, #7c4dff 60%, #ff40a0);
+    border: 2px solid rgba(255,255,255,.35);
+    box-shadow: 0 8px 20px rgba(0,0,0,.35);
+    font-size: clamp(1.6rem, 7vw, 2.6rem);
+  }
+  .face.frente {
+    background: linear-gradient(160deg, #ffffff, #dfe7ff);
+    border: 2px solid #b9c8ff;
+    transform: rotateY(180deg);
+    box-shadow: 0 8px 20px rgba(0,0,0,.30);
+  }
+  .carta.encontrada { cursor: default; }
+  .carta.encontrada .face.frente {
+    background: linear-gradient(160deg, #c8ffd9, #7dffb0);
+    border-color: #2ee66b;
+    animation: pulso .45s ease;
+  }
+  @keyframes pulso {
+    0% { transform: rotateY(180deg) scale(1); }
+    50% { transform: rotateY(180deg) scale(1.12); }
+    100% { transform: rotateY(180deg) scale(1); }
+  }
+
+  /* ===== Tela de vitória ===== */
+  #vitoria {
+    position: fixed; inset: 0; z-index: 10;
+    background: rgba(8, 6, 30, .78);
+    display: none; align-items: center; justify-content: center; padding: 18px;
+  }
+  #vitoria.mostrar { display: flex; }
+  .caixa-vitoria {
+    background: linear-gradient(160deg, #2a2560, #171238);
+    border: 2px solid rgba(0,229,255,.5);
+    border-radius: 24px; padding: 32px 28px; text-align: center;
+    max-width: 420px; width: 100%;
+    box-shadow: 0 24px 60px rgba(0,0,0,.55);
+    animation: surgir .4s ease;
+  }
+  @keyframes surgir { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .caixa-vitoria .trofeu { font-size: 4rem; }
+  .caixa-vitoria h2 { font-size: 1.9rem; margin: 8px 0 12px; }
+  .caixa-vitoria p { color: #cdd6ff; margin: 6px 0; font-size: 1.05rem; }
+  .caixa-vitoria .recorde { color: #ffd54d; font-weight: 800; }
+  #btnJogarDeNovo {
+    margin-top: 20px; font-size: 1.1rem; padding: 14px 30px;
+    background: linear-gradient(90deg, #00c853, #00b8d9); color: #fff; border: none;
+    box-shadow: 0 8px 22px rgba(0,200,83,.4);
+  }
+
+  footer { margin-top: 26px; text-align: center; color: #8d9ad0; font-size: .9rem; }
+  footer a { color: #5ee7ff; text-decoration: none; font-weight: 700; }
+  footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🤖 Jogo da Memória Robótica</h1>
+  <p class="subtitulo">Vire as cartas e encontre todos os pares de tecnologia!</p>
+</header>
+
+<!-- Escolha do nível e botões de ação -->
+<div class="controles">
+  <div class="niveis" role="group" aria-label="Nível de dificuldade">
+    <button type="button" class="btn-nivel" data-nivel="facil">🟢 Fácil 4×3</button>
+    <button type="button" class="btn-nivel ativo" data-nivel="medio">🟡 Médio 4×4</button>
+    <button type="button" class="btn-nivel" data-nivel="dificil">🔴 Difícil 6×4</button>
+  </div>
+  <button type="button" id="btnSom" aria-label="Ligar ou desligar o som">🔊 Som</button>
+  <button type="button" id="btnReiniciar">🔄 Reiniciar</button>
+</div>
+
+<!-- Placar: tempo, jogadas, pares e melhor tempo -->
+<div class="placar">
+  <div class="item-placar"><span class="rotulo">⏱️ Tempo</span><span class="valor" id="tempo">0:00</span></div>
+  <div class="item-placar"><span class="rotulo">👆 Jogadas</span><span class="valor" id="jogadas">0</span></div>
+  <div class="item-placar"><span class="rotulo">🧩 Pares</span><span class="valor" id="pares">0/8</span></div>
+  <div class="item-placar"><span class="rotulo">🏆 Melhor tempo</span><span class="valor" id="melhor">—</span></div>
+</div>
+
+<!-- As cartas são criadas pelo JavaScript dentro desta grade -->
+<main id="tabuleiro" aria-label="Tabuleiro do jogo da memória"></main>
+
+<!-- Tela de vitória (aparece ao encontrar todos os pares) -->
+<div id="vitoria" role="dialog" aria-modal="true" aria-labelledby="tituloVitoria">
+  <div class="caixa-vitoria">
+    <div class="trofeu">🏆</div>
+    <h2 id="tituloVitoria">Você venceu!</h2>
+    <p id="resumoVitoria"></p>
+    <p class="recorde" id="avisoRecorde"></p>
+    <button type="button" id="btnJogarDeNovo">▶️ Jogar de novo</button>
+  </div>
+</div>
+
+<footer>
+  <p>Criado por <strong>Matheus Bayer</strong> — professor de robótica, IA e programação.<br>
+  <a href="https://mattheusbayer.github.io/links/" target="_blank" rel="noopener">Meus links</a> ·
+  <a href="https://github.com/mattheusbayer" target="_blank" rel="noopener">GitHub</a></p>
+</footer>
+
+<script>
+"use strict";
+
+/* ============================================================
+   Jogo da Memória Robótica — código original em JavaScript puro
+   ============================================================ */
+
+// Emojis de robótica e tecnologia usados nas cartas
+const EMOJIS = ["🤖", "🦾", "🔋", "💡", "⚙️", "🛰️", "🚀", "🖥️", "⌨️", "🖱️", "📡", "🔌", "🧠", "🛸"];
+
+// Configuração de cada nível: colunas do tabuleiro e total de pares
+const NIVEIS = {
+  facil:   { colunas: 4, pares: 6 },   // 4×3 = 12 cartas
+  medio:   { colunas: 4, pares: 8 },   // 4×4 = 16 cartas
+  dificil: { colunas: 6, pares: 12 }   // 6×4 = 24 cartas
+};
+
+// Estado atual do jogo
+let nivelAtual = "medio";
+let primeiraCarta = null;   // primeira carta virada da jogada
+let segundaCarta = null;    // segunda carta virada da jogada
+let travado = false;        // trava os cliques enquanto compara o par
+let jogadas = 0;
+let paresEncontrados = 0;
+let segundos = 0;
+let cronometro = null;      // guarda o setInterval do relógio
+let jogoComecou = false;    // o relógio só anda após o primeiro clique
+let somLigado = true;
+let audioCtx = null;        // contexto de áudio (criado no primeiro som)
+
+// Atalhos para os elementos da página
+const tabuleiro = document.getElementById("tabuleiro");
+const elTempo = document.getElementById("tempo");
+const elJogadas = document.getElementById("jogadas");
+const elPares = document.getElementById("pares");
+const elMelhor = document.getElementById("melhor");
+const elVitoria = document.getElementById("vitoria");
+
+/* ---------- Som com WebAudio (sem nenhum arquivo) ---------- */
+function tocarSom(frequencia, duracao) {
+  if (!somLigado) return;
+  try {
+    // Cria o contexto de áudio na primeira vez (precisa de um clique do usuário)
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const oscilador = audioCtx.createOscillator();
+    const ganho = audioCtx.createGain();
+    oscilador.type = "sine";
+    oscilador.frequency.value = frequencia;
+    ganho.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    ganho.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duracao);
+    oscilador.connect(ganho).connect(audioCtx.destination);
+    oscilador.start();
+    oscilador.stop(audioCtx.currentTime + duracao);
+  } catch (erro) {
+    // Se o navegador bloquear o áudio, o jogo continua sem som
+  }
+}
+const somVirar = () => tocarSom(520, 0.12);
+const somAcerto = () => { tocarSom(880, 0.15); setTimeout(() => tocarSom(1320, 0.2), 110); };
+const somErro = () => tocarSom(220, 0.2);
+const somVitoria = () => [660, 880, 1100, 1320].forEach((f, i) => setTimeout(() => tocarSom(f, 0.25), i * 140));
+
+/* ---------- Funções de apoio ---------- */
+
+// Transforma segundos em texto no formato m:ss (ex.: 75 -> "1:15")
+function formatarTempo(totalSegundos) {
+  const min = Math.floor(totalSegundos / 60);
+  const seg = totalSegundos % 60;
+  return min + ":" + String(seg).padStart(2, "0");
+}
+
+// Embaralha uma lista de verdade (algoritmo de Fisher-Yates)
+function embaralhar(lista) {
+  for (let i = lista.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [lista[i], lista[j]] = [lista[j], lista[i]];
+  }
+  return lista;
+}
+
+// Lê o melhor tempo salvo do nível (ou null se ainda não houver)
+function melhorTempo(nivel) {
+  const salvo = localStorage.getItem("memoria-robotica-melhor-" + nivel);
+  return salvo === null ? null : Number(salvo);
+}
+
+function atualizarPlacar() {
+  elTempo.textContent = formatarTempo(segundos);
+  elJogadas.textContent = jogadas;
+  elPares.textContent = paresEncontrados + "/" + NIVEIS[nivelAtual].pares;
+  const melhor = melhorTempo(nivelAtual);
+  elMelhor.textContent = melhor === null ? "—" : formatarTempo(melhor);
+}
+
+/* ---------- Cronômetro ---------- */
+function iniciarCronometro() {
+  pararCronometro();
+  cronometro = setInterval(() => { segundos++; atualizarPlacar(); }, 1000);
+}
+function pararCronometro() {
+  if (cronometro !== null) { clearInterval(cronometro); cronometro = null; }
+}
+
+/* ---------- Montagem do tabuleiro ---------- */
+function novoJogo() {
+  const config = NIVEIS[nivelAtual];
+
+  // Zera o estado da partida
+  primeiraCarta = null;
+  segundaCarta = null;
+  travado = false;
+  jogadas = 0;
+  paresEncontrados = 0;
+  segundos = 0;
+  jogoComecou = false;
+  pararCronometro();
+  elVitoria.classList.remove("mostrar");
+
+  // Ajusta as colunas do tabuleiro conforme o nível
+  tabuleiro.style.setProperty("--colunas", config.colunas);
+  tabuleiro.className = nivelAtual === "dificil" ? "dificil" : "";
+
+  // Monta os pares: cada emoji aparece exatamente duas vezes
+  const escolhidos = EMOJIS.slice(0, config.pares);
+  const baralho = embaralhar([...escolhidos, ...escolhidos]);
+
+  // Cria as cartas no tabuleiro
+  tabuleiro.innerHTML = "";
+  baralho.forEach((emoji) => {
+    const carta = document.createElement("button");
+    carta.type = "button";
+    carta.className = "carta";
+    carta.dataset.emoji = emoji;
+    carta.setAttribute("aria-label", "Carta virada para baixo");
+    carta.innerHTML =
+      '<span class="carta-inner">' +
+        '<span class="face verso">🤖</span>' +
+        '<span class="face frente">' + emoji + "</span>" +
+      "</span>";
+    // "click" funciona tanto com o mouse quanto com o toque no celular
+    carta.addEventListener("click", () => virarCarta(carta));
+    tabuleiro.appendChild(carta);
+  });
+
+  atualizarPlacar();
+}
+
+/* ---------- Lógica principal: virar e comparar ---------- */
+function virarCarta(carta) {
+  // Ignora cliques durante a comparação ou em carta já virada/encontrada
+  if (travado) return;
+  if (carta.classList.contains("virada") || carta.classList.contains("encontrada")) return;
+  if (carta === primeiraCarta) return;
+
+  // O cronômetro começa no primeiro clique da partida
+  if (!jogoComecou) { jogoComecou = true; iniciarCronometro(); }
+
+  carta.classList.add("virada");
+  carta.setAttribute("aria-label", "Carta " + carta.dataset.emoji);
+  somVirar();
+
+  if (!primeiraCarta) {
+    primeiraCarta = carta; // ainda falta a segunda carta da jogada
+    return;
+  }
+
+  // Segunda carta: conta a jogada e compara o par
+  segundaCarta = carta;
+  jogadas++;
+  atualizarPlacar();
+
+  if (primeiraCarta.dataset.emoji === segundaCarta.dataset.emoji) {
+    acertouPar();
+  } else {
+    errouPar();
+  }
+}
+
+function acertouPar() {
+  somAcerto();
+  primeiraCarta.classList.add("encontrada");
+  segundaCarta.classList.add("encontrada");
+  paresEncontrados++;
+  primeiraCarta = null;
+  segundaCarta = null;
+  atualizarPlacar();
+
+  // Encontrou todos os pares? Vitória!
+  if (paresEncontrados === NIVEIS[nivelAtual].pares) vencer();
+}
+
+function errouPar() {
+  somErro();
+  travado = true; // trava novos cliques até as cartas desvirarem
+  const a = primeiraCarta;
+  const b = segundaCarta;
+  setTimeout(() => {
+    a.classList.remove("virada");
+    b.classList.remove("virada");
+    a.setAttribute("aria-label", "Carta virada para baixo");
+    b.setAttribute("aria-label", "Carta virada para baixo");
+    primeiraCarta = null;
+    segundaCarta = null;
+    travado = false;
+  }, 900);
+}
+
+function vencer() {
+  pararCronometro();
+  somVitoria();
+
+  // Salva o melhor tempo do nível, se for um novo recorde
+  const melhorAnterior = melhorTempo(nivelAtual);
+  const ehRecorde = melhorAnterior === null || segundos < melhorAnterior;
+  if (ehRecorde) {
+    localStorage.setItem("memoria-robotica-melhor-" + nivelAtual, String(segundos));
+  }
+
+  document.getElementById("resumoVitoria").textContent =
+    "⏱️ Tempo: " + formatarTempo(segundos) + " · 👆 Jogadas: " + jogadas;
+  document.getElementById("avisoRecorde").textContent =
+    ehRecorde ? "🌟 Novo recorde neste nível!" : "🏆 Melhor tempo: " + formatarTempo(melhorAnterior);
+
+  atualizarPlacar();
+  // Pequena espera para ver o último par antes da tela de vitória
+  setTimeout(() => elVitoria.classList.add("mostrar"), 600);
+}
+
+/* ---------- Botões da interface ---------- */
+
+// Troca de nível
+document.querySelectorAll(".btn-nivel").forEach((botao) => {
+  botao.addEventListener("click", () => {
+    document.querySelectorAll(".btn-nivel").forEach((b) => b.classList.remove("ativo"));
+    botao.classList.add("ativo");
+    nivelAtual = botao.dataset.nivel;
+    novoJogo();
+  });
+});
+
+// Reiniciar a partida no mesmo nível
+document.getElementById("btnReiniciar").addEventListener("click", novoJogo);
+
+// Jogar de novo a partir da tela de vitória
+document.getElementById("btnJogarDeNovo").addEventListener("click", novoJogo);
+
+// Ligar/desligar o som
+const btnSom = document.getElementById("btnSom");
+btnSom.addEventListener("click", () => {
+  somLigado = !somLigado;
+  btnSom.textContent = somLigado ? "🔊 Som" : "🔇 Mudo";
+  if (somLigado) somVirar();
+});
+
+// Começa a primeira partida ao abrir a página
+novoJogo();
+</script>
+</body>
+</html>
