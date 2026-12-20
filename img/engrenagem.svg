@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <!-- Engrenagem fofa, desenhada para o Jogo da Memória Robótica -->
+  <g stroke="#123a5c" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">
+    <g fill="#ffb020">
+      <rect x="178" y="28" width="44" height="70" rx="14"/>
+      <rect x="178" y="28" width="44" height="70" rx="14" transform="rotate(45 200 200)"/>
+      <rect x="178" y="28" width="44" height="70" rx="14" transform="rotate(90 200 200)"/>
+      <rect x="178" y="28" width="44" height="70" rx="14" transform="rotate(135 200 200)"/>
+      <rect x="178" y="28" width="44" height="70" rx="14" transform="rotate(180 200 200)"/>
+      <rect x="178" y="28" width="44" height="70" rx="14" transform="rotate(225 200 200)"/>
+      <rect x="178" y="28" width="44" height="70" rx="14" transform="rotate(270 200 200)"/>
+      <rect x="178" y="28" width="44" height="70" rx="14" transform="rotate(315 200 200)"/>
+    </g>
+    <circle cx="200" cy="200" r="118" fill="#ffc94d"/>
+    <circle cx="200" cy="200" r="118" fill="none"/>
+    <circle cx="200" cy="200" r="62" fill="#fff7e0"/>
+  </g>
+  <!-- rostinho -->
+  <circle cx="178" cy="190" r="10" fill="#123a5c"/>
+  <circle cx="222" cy="190" r="10" fill="#123a5c"/>
+  <circle cx="182" cy="186" r="3.5" fill="#ffffff"/>
+  <circle cx="226" cy="186" r="3.5" fill="#ffffff"/>
+  <path d="M182 214 Q200 230 218 214" fill="none" stroke="#123a5c" stroke-width="8" stroke-linecap="round"/>
+  <ellipse cx="156" cy="212" rx="13" ry="8" fill="#ff9d5c" opacity="0.85"/>
+  <ellipse cx="244" cy="212" rx="13" ry="8" fill="#ff9d5c" opacity="0.85"/>
+</svg>

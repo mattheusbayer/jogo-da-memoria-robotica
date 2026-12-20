@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <!-- Foguete fofo, desenhado para o Jogo da Memória Robótica -->
+  <g stroke="#123a5c" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">
+    <!-- chama -->
+    <path d="M200 392 C168 348 176 316 200 292 C224 316 232 348 200 392 Z" fill="#ff8a3d"/>
+    <path d="M200 362 C184 336 188 318 200 304 C212 318 216 336 200 362 Z" fill="#ffd23d" stroke="none"/>
+    <!-- aletas -->
+    <path d="M138 210 C100 240 88 286 92 322 L150 292 Z" fill="#ff6b6b"/>
+    <path d="M262 210 C300 240 312 286 308 322 L250 292 Z" fill="#ff6b6b"/>
+    <!-- corpo -->
+    <path d="M200 24 C248 74 268 140 264 216 C262 262 246 292 200 292 C154 292 138 262 136 216 C132 140 152 74 200 24 Z" fill="#e8f6ff"/>
+    <!-- faixa -->
+    <path d="M140 238 C170 254 230 254 260 238 L262 216 C232 232 168 232 138 216 Z" fill="#14b8c4"/>
+    <!-- janela -->
+    <circle cx="200" cy="150" r="46" fill="#7dd7f0"/>
+    <circle cx="200" cy="150" r="46" fill="none"/>
+  </g>
+  <!-- rostinho na janela -->
+  <circle cx="184" cy="144" r="7" fill="#123a5c"/>
+  <circle cx="216" cy="144" r="7" fill="#123a5c"/>
+  <path d="M186 164 Q200 176 214 164" fill="none" stroke="#123a5c" stroke-width="7" stroke-linecap="round"/>
+  <ellipse cx="168" cy="162" rx="10" ry="6" fill="#ff9d5c" opacity="0.9"/>
+  <ellipse cx="232" cy="162" rx="10" ry="6" fill="#ff9d5c" opacity="0.9"/>
+  <path d="M168 122 Q182 108 202 106" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" opacity="0.85"/>
+  <!-- estrelinhas -->
+  <path d="M66 84 l6 14 14 2 -10 10 2 14 -12 -7 -12 7 2 -14 -10 -10 14 -2 Z" fill="#ffd23d"/>
+  <path d="M334 64 l5 12 12 2 -9 8 2 12 -10 -6 -10 6 2 -12 -9 -8 12 -2 Z" fill="#ffd23d"/>
+</svg>
